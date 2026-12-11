@@ -1,0 +1,158 @@
+# ESP32-H2 Thread-Router (ESPHome)
+# Aus den Bausteinen der Entwicklung zusammengesetzt. Pins für ESP32-H2-DevKitM-1.
+
+esphome:
+  name: thread-repeater
+  friendly_name: Thread Repeater
+
+esp32:
+  board: esp32-h2-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+openthread:
+  device_type: FTD
+  tlv: !secret thread_tlv
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: status_rgb
+    name: "Status LED"
+    pin: GPIO8
+    num_leds: 1
+    rgb_order: GRB
+    chipset: WS2812
+    default_transition_length: 0s
+    effects:
+      - pulse:
+          name: "Blink"
+          transition_length: 250ms
+          update_interval: 500ms
+
+script:
+  # Status 5 s anzeigen; bei Problemen bleibt die LED rot an
+  - id: show_status
+    mode: restart
+    then:
+      - lambda: |-
+          auto role = id(thread_role).state;
+          auto call = id(status_rgb).turn_on();
+          call.set_brightness(0.3);
+          if (role == "router")      call.set_rgb(0, 1, 0);
+          else if (role == "leader") call.set_rgb(0, 0, 1);
+          else if (role == "child")  call.set_rgb(1, 0.6, 0);
+          else                       call.set_rgb(1, 0, 0);
+          call.perform();
+      - delay: 5s
+      - if:
+          condition:
+            lambda: 'return id(thread_role).state == "router" || id(thread_role).state == "child" || id(thread_role).state == "leader";'
+          then:
+            - light.turn_off: status_rgb
+
+  # LED 10 s weiß blinken lassen
+  - id: identify
+    mode: restart
+    then:
+      - light.turn_on:
+          id: status_rgb
+          brightness: 100%
+          red: 100%
+          green: 100%
+          blue: 100%
+          effect: "Blink"
+      - delay: 10s
+      - light.turn_off: status_rgb
+
+  # Langer Druck: ab 1 s schwach violett, nach 5 s Neustart
+  - id: long_press
+    mode: restart
+    then:
+      - delay: 1s
+      - light.turn_on:
+          id: status_rgb
+          brightness: 20%
+          red: 100%
+          green: 0%
+          blue: 100%
+      - delay: 4s
+      - if:
+          condition:
+            binary_sensor.is_on: taster
+          then:
+            - light.turn_on:
+                id: status_rgb
+                brightness: 100%
+                red: 100%
+                green: 0%
+                blue: 100%
+            - delay: 500ms
+            - button.press: restart_btn
+
+text_sensor:
+  - platform: openthread_info
+    role:
+      name: "Thread Role"
+      id: thread_role
+      on_value:
+        - script.execute: show_status
+    rloc16:
+      name: "Thread RLOC16"
+      entity_category: diagnostic
+    ext_addr:
+      name: "Thread Ext Addr"
+      entity_category: diagnostic
+    channel:
+      name: "Thread Channel"
+      entity_category: diagnostic
+    name:
+      name: "Thread Network"
+      entity_category: diagnostic
+    ip_address:
+      name: "Thread IP"
+      entity_category: diagnostic
+    # network_key bewusst NICHT als Sensor: Geheimnis würde in HA-Datenbank/Backups landen
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+
+binary_sensor:
+  - platform: gpio
+    id: taster
+    pin:
+      number: GPIO9
+      inverted: true
+      mode: INPUT_PULLUP
+    name: "Taster"
+    on_press:
+      - script.execute: long_press
+    on_release:
+      - script.stop: long_press
+    on_click:
+      - min_length: 50ms
+        max_length: 1s
+        then:
+          - script.execute: show_status
+
+button:
+  - platform: restart
+    id: restart_btn
+    name: "Neustart"
+  - platform: safe_mode
+    name: "Safe Mode"
+  - platform: template
+    name: "Identifizieren"
+    on_press:
+      - script.execute: identify
