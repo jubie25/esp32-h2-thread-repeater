@@ -55,6 +55,34 @@ setx ESPHOME_ESP_IDF_PREFIX C:\ESPHome\idf
 
 Danach das Terminal neu öffnen (bei VS Code das ganze Programm neu starten) und erneut kompilieren. ESPHome installiert die Toolchain dann unter dem neuen Pfad. Den alten Ordner `%LOCALAPPDATA%\esphome\Cache\idf` kannst du löschen.
 
+### OTA auf Verschlüsselung umstellen (ohne USB)
+
+Die Konfiguration hier verlangt verschlüsselte OTA-Uploads (`ota: encryption:`). Läuft auf dem Gerät noch eine Firmware von vor ESPHome 2026.9.0 oder ohne API-Schlüssel, kann sie das nicht, und ESPHome verweigert den Upload. Die Umstellung geht trotzdem per OTA, in zwei Stufen:
+
+1. **Alles außer der OTA-Verschlüsselung:** Nimm `encryption:` unter `ota:` vorerst heraus. Der Schlüssel unter `api: encryption:` muss gesetzt sein. Hatte die alte Firmware ein OTA-Passwort, lass es stehen:
+
+   ```yaml
+   ota:
+     - platform: esphome
+       password: !secret ota_password   # nur, wenn bisher eines gesetzt war
+   ```
+
+   Per OTA installieren. Dieser Upload läuft noch unverschlüsselt. Die neue Firmware bietet die Verschlüsselung danach von sich aus an. Im Geräte-Log steht dann `Encryption: offered, plaintext accepted`.
+
+2. **Verschlüsselung vorschreiben:** Wenn das Gerät wieder online ist, `password:` entfernen und `encryption:` eintragen:
+
+   ```yaml
+   ota:
+     - platform: esphome
+       encryption:
+   ```
+
+   Erneut per OTA installieren. Im Geräte-Log steht jetzt `Encryption: required`.
+
+Wichtig ohne USB-Zugang: `name`, `board`, `device_type`, `thread_tlv` und den API-Schlüssel nicht ändern. Mit falschen Thread-Daten kommt das Gerät nicht mehr ins Netz und ist per OTA nicht mehr erreichbar.
+
+Ab ESPHome 2027.3.0 entfällt der automatische Rückfall auf unverschlüsselte Uploads, den Stufe 1 nutzt. Dann brauchst du für die erste Installation einmalig `allow_plaintext_upload: true` unter `ota: encryption:`.
+
 ## Diagnose
 
 Die Firmware stellt in Home Assistant diese Sensoren bereit: `Thread Role`, `RLOC16`, `Ext Addr`, `Channel`, `Network` und `IP`, dazu `Uptime`.
