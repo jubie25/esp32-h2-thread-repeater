@@ -25,7 +25,7 @@ GPIO8 und GPIO9 sind Strapping-Pins. Beim Booten kann die LED deshalb kurz weiß
 |---|---|
 | Rolle ändert sich | Die LED zeigt den Status 5 Sekunden lang an und geht aus, wenn alles in Ordnung ist |
 | Taster kurz (< 1 s) | Status 5 Sekunden lang anzeigen |
-| Taster 1–5 s halten | LED schwach violett. Loslassen bricht ab. |
+| Taster 1–5 s halten | LED schwach violett. Loslassen bricht ab und zeigt den Status 5 Sekunden lang an. |
 | Taster 5 s halten | LED hell violett, dann Neustart |
 | HA-Schaltfläche „Identifizieren“ | LED blinkt 10 Sekunden lang weiß |
 

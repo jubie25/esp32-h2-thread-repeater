@@ -18,7 +18,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:  # nutzt den Schlüssel aus api:
 
 openthread:
   device_type: FTD
@@ -30,7 +30,7 @@ light:
     name: "Status LED"
     pin: GPIO8
     num_leds: 1
-    rgb_order: GRB
+    channel_colors: GRB
     chipset: WS2812
     default_transition_length: 0s
     effects:
@@ -115,7 +115,7 @@ text_sensor:
     channel:
       name: "Thread Channel"
       entity_category: diagnostic
-    name:
+    network_name:
       name: "Thread Network"
       entity_category: diagnostic
     ip_address:
@@ -138,13 +138,10 @@ binary_sensor:
     name: "Taster"
     on_press:
       - script.execute: long_press
+    # Loslassen bricht den langen Druck ab und zeigt den Status (auch nach kurzem Druck)
     on_release:
       - script.stop: long_press
-    on_click:
-      - min_length: 50ms
-        max_length: 1s
-        then:
-          - script.execute: show_status
+      - script.execute: show_status
 
 button:
   - platform: restart
