@@ -36,54 +36,13 @@ GPIO8 und GPIO9 sind Strapping-Pins. Beim Booten kann die LED deshalb kurz weiß
 | Orange | Child oder REED, leitet nicht weiter |
 | Rot | Keine Verbindung zum Thread-Netz (bleibt an) |
 
-## Installation
+## Konfiguration
 
-1. Kopiere `esphome/secrets.example.yaml` nach `secrets.yaml` in deinem ESPHome-Ordner und trag die Werte ein.
-   Die Thread-Zugangsdaten (Active Dataset als TLV) bekommst du so: In Home Assistant unter **Einstellungen → Geräte & Dienste → Thread → Netz → Netzwerkinformationen**, oder per `ot-ctl dataset active -x`.
-2. Passe Pins und Board in `esphome/thread-repeater.yaml` an dein Modul an.
-3. Flashe die Firmware. Das erste Mal geht es per USB, danach per OTA, auch über Thread.
+Die ESPHome-Konfiguration liegt in [`esphome/thread-repeater.yaml`](esphome/thread-repeater.yaml), die Vorlage für die Zugangsdaten in [`esphome/secrets.example.yaml`](esphome/secrets.example.yaml). Pins und Board passt du an dein Modul an.
 
-### Lokal unter Windows kompilieren
+Das Active Dataset (TLV) des Thread-Netzes liefert der Border Router mit `ot-ctl dataset active -x`.
 
-ESPHome legt die ESP-IDF-Toolchain unter Windows tief im Benutzerprofil ab. Mit dem Windows-Limit von 260 Zeichen pro Pfad bricht der Build dann oft ab, typisch mit `fatal error: bits/c++config.h: No such file or directory`.
-
-Abhilfe ist ein kurzer Pfad für die Toolchain:
-
-```powershell
-setx ESPHOME_ESP_IDF_PREFIX C:\ESPHome\idf
-```
-
-Danach das Terminal neu öffnen (bei VS Code das ganze Programm neu starten) und erneut kompilieren. ESPHome installiert die Toolchain dann unter dem neuen Pfad. Den alten Ordner `%LOCALAPPDATA%\esphome\Cache\idf` kannst du löschen.
-
-### OTA auf Verschlüsselung umstellen (ohne USB)
-
-Die Konfiguration hier verlangt verschlüsselte OTA-Uploads (`ota: encryption:`). Läuft auf dem Gerät noch eine Firmware von vor ESPHome 2026.9.0 oder ohne API-Schlüssel, kann sie das nicht, und ESPHome verweigert den Upload. Die Umstellung geht trotzdem per OTA, in zwei Stufen:
-
-1. **Alles außer der OTA-Verschlüsselung:** Nimm `encryption:` unter `ota:` vorerst heraus. Der Schlüssel unter `api: encryption:` muss gesetzt sein. Hatte die alte Firmware ein OTA-Passwort, lass es stehen:
-
-   ```yaml
-   ota:
-     - platform: esphome
-       password: !secret ota_password   # nur, wenn bisher eines gesetzt war
-   ```
-
-   Per OTA installieren. Dieser Upload läuft noch unverschlüsselt. Die neue Firmware bietet die Verschlüsselung danach von sich aus an. Im Geräte-Log steht dann `Encryption: offered, plaintext accepted`.
-
-2. **Verschlüsselung vorschreiben:** Wenn das Gerät wieder online ist, `password:` entfernen und `encryption:` eintragen:
-
-   ```yaml
-   ota:
-     - platform: esphome
-       encryption:
-   ```
-
-   Erneut per OTA installieren. Im Geräte-Log steht jetzt `Encryption: required`.
-
-Wichtig ohne USB-Zugang: `name`, `board`, `device_type`, `thread_tlv` und den API-Schlüssel nicht ändern. Mit falschen Thread-Daten kommt das Gerät nicht mehr ins Netz und ist per OTA nicht mehr erreichbar.
-
-Ab ESPHome 2027.3.0 entfällt der automatische Rückfall auf unverschlüsselte Uploads, den Stufe 1 nutzt. Dann brauchst du für die erste Installation einmalig `allow_plaintext_upload: true` unter `ota: encryption:`.
-
-## Diagnose
+## Diagnose am Repeater
 
 Die Firmware stellt in Home Assistant diese Sensoren bereit: `Thread Role`, `RLOC16`, `Ext Addr`, `Channel`, `Network` und `IP`, dazu `Uptime`.
 
@@ -91,21 +50,9 @@ Die Firmware stellt in Home Assistant diese Sensoren bereit: `Thread Role`, `RLO
 - `RLOC16`: Endet die Hex-Zahl auf `00`, ist das Gerät selbst Router. Die Router-ID ist RLOC16 / 1024.
 - **Den Netzwerkschlüssel (`network_key`) nie als Sensor anlegen.** Er landet sonst im Klartext in der Datenbank und in Backups.
 
-Topologie und Kanäle prüfst du am Border Router, also an der App „OpenThread Border Router“ in Home Assistant, im SSH-Terminal mit ausgeschaltetem Protection Mode:
+## Thread Border Router in Home Assistant
 
-```sh
-# Containername ermitteln (Add-ons heißen inzwischen "Apps", der Name kann abweichen)
-docker ps --format '{{.Names}}' | grep -i -E 'thread|otbr'
-
-docker exec -it <container> ot-ctl router table                  # Router, Link-Qualität, Pfadkosten
-docker exec -it <container> ot-ctl child table                   # Kinder des Border Routers
-docker exec -it <container> ot-ctl meshdiag topology children    # gesamte Topologie (OpenThread >= 1.4)
-docker exec -it <container> ot-ctl scan energy                   # Störpegel pro Kanal
-```
-
-## Erkenntnisse
-
-### Home Assistant mit zwei Netzwerkkarten: das Backbone-Interface festlegen
+### Zwei Netzwerkkarten: das Backbone-Interface festlegen
 
 Aufbau: Die Home-Assistant-VM hat eine Netzwerkkarte im Intranet (Internetzugang) und eine im IoT-Netz. Dort liegen der Funkstick (als RCP) und alle IoT-Geräte.
 
@@ -124,6 +71,20 @@ Lösung:
 Folgen:
 - Neue Matter-Geräte per Handy einbinden geht nur noch aus dem IoT-Netz, z. B. über ein IoT-WLAN.
 - Wenn Netzwerkkarten in Proxmox hinzukommen oder wegfallen, kann sich der Name der Schnittstelle ändern. Dann `backbone_interface` erneut prüfen.
+
+### Topologie und Kanäle prüfen
+
+Topologie und Kanäle prüfst du am Border Router, also an der App „OpenThread Border Router“ in Home Assistant, im SSH-Terminal mit ausgeschaltetem Protection Mode:
+
+```sh
+# Containername ermitteln (Add-ons heißen inzwischen "Apps", der Name kann abweichen)
+docker ps --format '{{.Names}}' | grep -i -E 'thread|otbr'
+
+docker exec -it <container> ot-ctl router table                  # Router, Link-Qualität, Pfadkosten
+docker exec -it <container> ot-ctl child table                   # Kinder des Border Routers
+docker exec -it <container> ot-ctl meshdiag topology children    # gesamte Topologie (OpenThread >= 1.4)
+docker exec -it <container> ot-ctl scan energy                   # Störpegel pro Kanal
+```
 
 ### Kanalwahl: Thread, Zigbee und WLAN
 
