@@ -43,6 +43,18 @@ GPIO8 und GPIO9 sind Strapping-Pins. Beim Booten kann die LED deshalb kurz weiß
 2. Passe Pins und Board in `esphome/thread-repeater.yaml` an dein Modul an.
 3. Flashe die Firmware. Das erste Mal geht es per USB, danach per OTA, auch über Thread.
 
+### Lokal unter Windows kompilieren
+
+ESPHome legt die ESP-IDF-Toolchain unter Windows tief im Benutzerprofil ab. Mit dem Windows-Limit von 260 Zeichen pro Pfad bricht der Build dann oft ab, typisch mit `fatal error: bits/c++config.h: No such file or directory`.
+
+Abhilfe ist ein kurzer Pfad für die Toolchain:
+
+```powershell
+setx ESPHOME_ESP_IDF_PREFIX C:\ESPHome\idf
+```
+
+Danach das Terminal neu öffnen (bei VS Code das ganze Programm neu starten) und erneut kompilieren. ESPHome installiert die Toolchain dann unter dem neuen Pfad. Den alten Ordner `%LOCALAPPDATA%\esphome\Cache\idf` kannst du löschen.
+
 ## Diagnose
 
 Die Firmware stellt in Home Assistant diese Sensoren bereit: `Thread Role`, `RLOC16`, `Ext Addr`, `Channel`, `Network` und `IP`, dazu `Uptime`.
