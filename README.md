@@ -34,7 +34,7 @@ Die Farbreihenfolge der LED hängt vom Board ab. Zeigt sie Rot statt Grün, in d
 | LED-Farbe | Bedeutung |
 |---|---|
 | Grün | Router |
-| Blau | Leader, leitet weiter und verwaltet zusätzlich das Thread-Netz (normal) |
+| Blau | Leader, leitet weiter und verwaltet zusätzlich das Thread-Netz. Normal, solange der Border Router nicht ebenfalls `leader` meldet, denn dann ist das Netz geteilt. |
 | Orange | Child oder REED, leitet nicht weiter |
 | Rot | Keine Verbindung zum Thread-Netz (bleibt an) |
 
