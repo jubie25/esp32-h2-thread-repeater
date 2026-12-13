@@ -19,6 +19,8 @@ Eine RGB-LED zeigt den Status, ein Taster dient zur Bedienung.
 
 GPIO8 und GPIO9 sind Strapping-Pins. Beim Booten kann die LED deshalb kurz weiß aufleuchten, das ist normal.
 
+Die Farbreihenfolge der LED hängt vom Board ab. Zeigt sie Rot statt Grün, in der YAML `channel_colors: RGB` statt `GRB` setzen.
+
 ## Bedienung
 
 | Aktion | Wirkung |
