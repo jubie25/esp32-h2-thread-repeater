@@ -32,7 +32,7 @@ GPIO8 und GPIO9 sind Strapping-Pins. Beim Booten kann die LED deshalb kurz weiß
 | LED-Farbe | Bedeutung |
 |---|---|
 | Grün | Router |
-| Blau | Leader (Hinweis: Der Border Router ist vermutlich ausgefallen) |
+| Blau | Leader, leitet weiter und verwaltet zusätzlich das Thread-Netz (normal) |
 | Orange | Child oder REED, leitet nicht weiter |
 | Rot | Keine Verbindung zum Thread-Netz (bleibt an) |
 
